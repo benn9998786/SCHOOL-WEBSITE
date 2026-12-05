@@ -53,8 +53,7 @@ const SCHOOL = {
   ],
   contactPoint: [{ '@type': 'ContactPoint', telephone: '+91-832-2218589', contactType: 'customer support', areaServed: 'IN', availableLanguage: ['English', 'Konkani', 'Hindi'] }],
   openingHoursSpecification: [
-    { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '08:00', closes: '16:00' },
-    { '@type': 'OpeningHoursSpecification', dayOfWeek: 'Saturday', opens: '08:00', closes: '12:30' },
+    { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], opens: '08:00', closes: '14:00' },
   ],
 };
 
@@ -64,7 +63,7 @@ const COURSES = [
   ['stream-commerce', 'Commerce Stream', 'Std XI-XII Commerce: Economics, Secretarial Practice, Accountancy and Business Studies. NSQF Electronics or Apparel may replace Secretarial Practice.'],
   ['stream-science', 'Science Stream', 'Std XI-XII Science: Physics, Chemistry, Biology and Mathematics. NSQF Electronics may replace Biology.'],
   ['stream-aet', 'Auto Engineering Technology', 'Vocational course in auto servicing, automobile engineering and auto transmission, with on-the-job training.'],
-  ['stream-ct', 'Computer Technique', 'Vocational course in computer organisation, operating systems, software applications and web technology.'],
+  ['stream-ct', 'Computer Technique', 'Vocational course in vocational mathematics, software technology, web technology and software applications.'],
   ['stream-insurance', 'Business and Insurance', 'Vocational course in life insurance, general insurance, accountancy and computer applications.'],
   ['stream-oss', 'Office Management', 'Vocational course in office procedure and practice, accountancy, stenography and computer applications (for girls).'],
 ];
@@ -80,7 +79,7 @@ const FAQ = [
   ['Is it the same as Fr. Agnel High School or Fr. Agnel Central School?',
    'No. This is the website of Fr. Agnel Higher Secondary School (Std XI and XII) in Pilar. Fr. Agnel High School and Fr. Agnel Central School, also in Pilar, are separate schools, so please contact them directly.'],
   ['How can I contact the school about admissions?',
-   'Call <a href="tel:+919423747736">9423747736</a> or <a href="tel:+918322218589">0832 2218589</a>, email <a href="mailto:fahsspilar@gmail.com">fahsspilar@gmail.com</a>, or visit the office Monday to Friday 8:00 AM to 4:00 PM and Saturday 8:00 AM to 12:30 PM.'],
+   'Call <a href="tel:+919423747736">9423747736</a> or <a href="tel:+918322218589">0832 2218589</a>, email <a href="mailto:fahsspilar@gmail.com">fahsspilar@gmail.com</a>, or visit the office Monday to Saturday, 8:00 AM to 2:00 PM.'],
 ];
 const stripTags = h => h.replace(/<[^>]+>/g, '');
 
