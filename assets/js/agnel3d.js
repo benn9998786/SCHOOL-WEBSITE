@@ -242,16 +242,21 @@
     const ro = 'ResizeObserver' in window ? new ResizeObserver(place) : null;
     ro ? ro.observe(box) : addEventListener('resize', place);
 
-    let mx = 0, my = 0, tx = 0, ty = 0, visible = true, last = performance.now();
+    let mx = 0, my = 0, tx = 0, ty = 0, visible = true, last = performance.now(), stopped = false;
+    /* Slowness guard: if frames keep taking too long, switch the 3D off (the still crest comes back) */
+    let slowFrames = 0, checked = 0;
     addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; }, { passive: true });
     if ('IntersectionObserver' in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(box);
 
     const t0 = performance.now();
     canvas.classList.add('on');
     (function frame(now) {
+      if (stopped) return;
       requestAnimationFrame(frame);
       if (!visible || document.hidden) { last = now; return; }
-      const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+      const gap = now - last;
+      if (checked < 90) { checked++; if (gap > 60) slowFrames++; if (checked === 90 && slowFrames > 45) { stopped = true; canvas.classList.remove('on'); R.dispose(); if (opts.onSlow) opts.onSlow(); return; } }
+      const t = (now - t0) / 1000, dt = Math.min(.05, gap / 1000); last = now;
       mx += (tx - mx) * .035; my += (ty - my) * .035;
       /* calm float and a gentle turn toward the pointer */
       shield.rotation.y = Math.sin(t * .5) * .28 + mx * .5;
