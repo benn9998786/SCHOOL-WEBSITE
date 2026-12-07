@@ -114,7 +114,9 @@
   pl.addEventListener('click', function(){ if (performance.now() - t0 > 500) finish(); });
   addEventListener('keydown', function(e){ if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') finish(); });
 
-  if (reduce || !window.__can3D()) {
+  /* Phones and tablets get the quick still-crest version, so the page is usable sooner; the 3D banner loads once the page is idle */
+  var lite = matchMedia('(hover: none) and (pointer: coarse)').matches || !!(navigator.connection && navigator.connection.saveData);
+  if (reduce || lite || !window.__can3D()) {
     /* Still version: crest fades in, motto rises, then a quick exit */
     pl.classList.add('pl3d-still');
     if (reduce) { Promise.race([domReady, wait(800)]).then(function(){ setTimeout(finish, 250); }); return; }
