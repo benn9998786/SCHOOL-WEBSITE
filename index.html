@@ -110,12 +110,13 @@
   var canvas = document.getElementById('pl3dCanvas'), flash = document.getElementById('plFlash');
   var yearEl = document.getElementById('plYear'), bar = document.getElementById('plBar'), motto = document.getElementById('plMotto');
   var t0 = performance.now(), MIN = reduce ? 300 : 2600, MAX = 6000;
-  var nowYear = new Date().getFullYear(), loaded = false, finished = false, threeOn = false, burstDone = false;
+  var nowYear = new Date().getFullYear(), loaded = false, finished = false, threeOn = false, burstDone = false, burstAt = 0;
+  var HOLD = 2200; /* the motto's letters take about 1.2 s to rise; keep it on screen a moment after that */
   var wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
 
   'ALWAYS HIGHER'.split('').forEach(function(ch, i){
     var s = document.createElement('span');
-    s.textContent = ch === ' ' ? ' ' : ch;
+    s.textContent = ch === ' ' ? ' ' : ch; /* non-breaking space keeps the gap between the words */
     s.style.setProperty('--i', i);
     if (i > 6) s.className = 'gold';
     motto.appendChild(s);
@@ -137,9 +138,12 @@
   var domReady = new Promise(function(r){ document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r(); });
   Promise.race([Promise.all([domReady, (heroImg.decode ? heroImg.decode() : Promise.resolve()).catch(function(){})]), wait(4000)]).then(function(){ loaded = true; });
   var isReady = function(){ return loaded || performance.now() - t0 > MAX; };
+  /* ready to leave: page loaded and "ALWAYS HIGHER" has been fully shown */
+  var mottoShown = function(){ return burstAt && performance.now() - burstAt >= HOLD; };
+  var readyToLeave = function(){ return isReady() && mottoShown(); };
 
   function burst(){
-    if (burstDone) return; burstDone = true;
+    if (burstDone) return; burstDone = true; burstAt = performance.now();
     flash.animate([{ opacity: .45 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
     pl.classList.add('pl-burst');
   }
@@ -173,14 +177,12 @@
   pl.addEventListener('click', function(){ if (performance.now() - t0 > 500) finish(); });
   addEventListener('keydown', function(e){ if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') finish(); });
 
-  /* Phones and tablets get the quick still-crest version, so the page is usable sooner; the 3D banner loads once the page is idle */
-  var lite = matchMedia('(hover: none) and (pointer: coarse)').matches || !!(navigator.connection && navigator.connection.saveData);
-  if (reduce || lite || !window.__can3D()) {
+  if (reduce || !window.__can3D()) {
     /* Still version: crest fades in, motto rises, then a quick exit */
     pl.classList.add('pl3d-still');
     if (reduce) { Promise.race([domReady, wait(800)]).then(function(){ setTimeout(finish, 250); }); return; }
     wait(900).then(burst);
-    Promise.all([wait(MIN), new Promise(function(r){ (function chk(){ isReady() ? r() : setTimeout(chk, 60); })(); })]).then(finish);
+    Promise.all([wait(MIN), new Promise(function(r){ (function chk(){ readyToLeave() ? r() : setTimeout(chk, 60); })(); })]).then(finish);
     return;
   }
 
@@ -189,7 +191,7 @@
   var giveUp = setTimeout(function(){
     if (threeOn) return;
     gaveUp = true; pl.classList.add('pl3d-still'); burst();
-    Promise.all([wait(Math.max(900, MIN - (performance.now() - t0))), new Promise(function(r){ (function chk(){ isReady() ? r() : setTimeout(chk, 60); })(); })]).then(finish);
+    Promise.all([wait(Math.max(900, MIN - (performance.now() - t0))), new Promise(function(r){ (function chk(){ readyToLeave() ? r() : setTimeout(chk, 60); })(); })]).then(finish);
   }, 1800);
 
   window.__load3D().then(function(){
@@ -201,7 +203,7 @@
       canvas: canvas,
       anchor: function(){ return crest.getBoundingClientRect(); },
       minTime: Math.max(1900, MIN - (performance.now() - t0)),
-      isReady: isReady,
+      isReady: readyToLeave,
       stopped: function(){ return finished && !pl.classList.contains('pl3d-flying'); },
       onSettled: burst,
       onExit: function(){ pl.classList.add('pl3d-flying'); finish(); },
@@ -211,7 +213,7 @@
     if (finished || gaveUp) return;
     clearTimeout(giveUp); gaveUp = true; threeOn = false;
     pl.classList.remove('pl3d-on'); pl.classList.add('pl3d-still'); burst();
-    Promise.all([wait(Math.max(600, MIN - (performance.now() - t0))), new Promise(function(r){ (function chk(){ isReady() ? r() : setTimeout(chk, 60); })(); })]).then(finish);
+    Promise.all([wait(Math.max(600, MIN - (performance.now() - t0))), new Promise(function(r){ (function chk(){ readyToLeave() ? r() : setTimeout(chk, 60); })(); })]).then(finish);
   });
 })();
 </script>
