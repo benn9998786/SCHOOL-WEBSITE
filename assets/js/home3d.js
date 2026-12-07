@@ -10,7 +10,7 @@
 
   function start() {
     window.__load3D()
-      .then(() => window.Agnel3D.hero({ canvas, box: hero, anchor: hero.querySelector('.hero-crest') }))
+      .then(() => window.Agnel3D.hero({ canvas, box: hero, anchor: hero.querySelector('.hero-crest'), onSlow: () => hero.classList.remove('has-3d') }))
       .then(() => hero.classList.add('has-3d'))
       .catch(() => { /* keep the still crest */ });
   }
