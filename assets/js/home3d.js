@@ -14,11 +14,9 @@
       .then(() => hero.classList.add('has-3d'))
       .catch(() => { /* keep the still crest */ });
   }
-  /* Phones and tablets: wait until the page has loaded and the browser is idle, so the 3D never slows down the first view */
-  const lite = matchMedia('(hover: none) and (pointer: coarse)').matches;
-  const later = () => ('requestIdleCallback' in window ? requestIdleCallback(start, { timeout: 4000 }) : setTimeout(start, 1500));
-  const go = lite ? () => setTimeout(later, 2500) : () => setTimeout(start, 60);
+  /* Start right after the loading screen (or once the page has loaded, if there was none) */
+  const go = () => setTimeout(start, 60);
   const afterLoad = () => (document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }));
-  if (document.getElementById('preloader')) document.addEventListener('preloader:done', afterLoad, { once: true });
+  if (document.getElementById('preloader')) document.addEventListener('preloader:done', go, { once: true });
   else afterLoad();
 })();
