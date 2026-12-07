@@ -7,6 +7,7 @@
  *   src/partials/header.html     top bar + menu (shared by every page)
  *   src/partials/footer.html     footer (shared by every page)
  *   src/partials/preloader.html  logo loading screen (when the site is opened or refreshed)
+ *   src/partials/preloader-3d.html  3D version of it, used on the Home page
  *   src/pages/*.html             the content of each page
  *   PAGES (below)                page titles, descriptions and page-header pictures
  *
@@ -113,6 +114,7 @@ function pageHero(p) {
 const header = read('src/partials/header.html');
 const footer = read('src/partials/footer.html');
 const preloader = read('src/partials/preloader.html');
+const preloader3d = read('src/partials/preloader-3d.html'); /* Home page: 3D crest loading screen */
 
 function render(p, rawContent) {
   const nav = NAV.map(([key, href, label]) => key === p.key
@@ -142,7 +144,7 @@ ${preloadHero}
 <body class="page-${p.key}" data-hero="${p.hero}">
 ${sprite}
 
-${preloader}
+${p.key === 'home' ? preloader3d : preloader}
 ${fixLinks(header.replace('{{NAV}}', nav), p.key)}
 <main id="main">
 ${p.key === 'home' || p.noHero ? '' : pageHero(p) + '\n\n'}${content}

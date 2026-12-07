@@ -1,0 +1,156 @@
+<!-- 3D loading screen (Home page only): the crest spins in as a 3D gold-edged shield, "ALWAYS HIGHER" rises,
+     then the crest flies into the menu logo. Shown on the first visit of a browsing session; skipped when moving
+     between pages. Visitors with animations off, or without 3D support, get a still crest and a quick fade. -->
+<div class="pl pl3d" id="preloader" role="status" aria-live="polite" aria-label="Loading Fr. Agnel Higher Secondary School">
+  <div class="pl-rays" aria-hidden="true"></div>
+  <canvas class="pl3d-canvas" id="pl3dCanvas" aria-hidden="true"></canvas>
+  <div class="pl-flash" id="plFlash" aria-hidden="true"></div>
+  <div class="pl-stage pl3d-stage" id="plStage" aria-hidden="true">
+    <div class="pl-halo"></div>
+    <img class="pl3d-crest" id="plCrest" src="images/logo.png" alt="" width="400" height="594">
+  </div>
+  <div class="pl-motto" id="plMotto" aria-hidden="true"></div>
+  <div class="pl-meta" aria-hidden="true">
+    <span class="pl-year" id="plYear">1979</span>
+    <span class="pl-bar"><i id="plBar"></i></span>
+    <span class="pl-label">Fr. Agnel Higher Secondary School · Pilar</span>
+  </div>
+  <div class="pl-skip" aria-hidden="true">Click anywhere to skip</div>
+</div>
+<script>
+(function(){
+  var root = document.documentElement;
+  root.classList.add('js');
+
+  /* Shared by the loading screen and the 3D top section: loads the 3D library once */
+  var loading3D = null;
+  window.__load3D = function(){
+    if (loading3D) return loading3D;
+    function add(src){ return new Promise(function(res, rej){ var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+    loading3D = add('assets/vendor/three-r128.min.js').then(function(){ return add('assets/js/agnel3d.js'); })
+      .then(function(){ if (!window.Agnel3D) throw new Error('3D code missing'); });
+    return loading3D;
+  };
+  window.__can3D = function(){
+    try { var c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); }
+    catch (e) { return false; }
+  };
+
+  var pl = document.getElementById('preloader');
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* Show on the first visit of a session; skip when arriving from another page of this site */
+  var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+  var internal = false, seen = false;
+  try { internal = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) {}
+  try { seen = sessionStorage.getItem('fa-intro') === '1'; } catch (e) {}
+  if ((internal && nav.type !== 'reload') || seen) { pl.remove(); root.classList.add('ready'); return; }
+
+  document.body.classList.add('is-loading');
+  var stage = document.getElementById('plStage'), crest = document.getElementById('plCrest');
+  var canvas = document.getElementById('pl3dCanvas'), flash = document.getElementById('plFlash');
+  var yearEl = document.getElementById('plYear'), bar = document.getElementById('plBar'), motto = document.getElementById('plMotto');
+  var t0 = performance.now(), MIN = reduce ? 300 : 2600, MAX = 6000;
+  var nowYear = new Date().getFullYear(), loaded = false, finished = false, threeOn = false, burstDone = false;
+  var wait = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+
+  'ALWAYS HIGHER'.split('').forEach(function(ch, i){
+    var s = document.createElement('span');
+    s.textContent = ch === ' ' ? ' ' : ch;
+    s.style.setProperty('--i', i);
+    if (i > 6) s.className = 'gold';
+    motto.appendChild(s);
+  });
+
+  /* Year counter and bar follow time, parking at 90% until the page is ready */
+  (function tick(now){
+    if (finished) return;
+    var p = Math.min(1, (now - t0) / MIN);
+    if (!loaded && now - t0 < MAX) p = Math.min(p, 0.9);
+    bar.style.transform = 'scaleX(' + p.toFixed(3) + ')';
+    yearEl.textContent = Math.round(1979 + (nowYear - 1979) * p);
+    requestAnimationFrame(tick);
+  })(t0);
+
+  var heroSrc = document.body.dataset.hero || 'images/school-campus-wide.jpg';
+  var heroImg = new Image();
+  heroImg.src = matchMedia('(max-width:760px)').matches ? heroSrc.replace('images/', 'images/800/') : heroSrc;
+  var domReady = new Promise(function(r){ document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r(); });
+  Promise.race([Promise.all([domReady, (heroImg.decode ? heroImg.decode() : Promise.resolve()).catch(function(){})]), wait(4000)]).then(function(){ loaded = true; });
+  var isReady = function(){ return loaded || performance.now() - t0 > MAX; };
+
+  function burst(){
+    if (burstDone) return; burstDone = true;
+    flash.animate([{ opacity: .45 }, { opacity: 0 }], { duration: 420, easing: 'ease-out' });
+    pl.classList.add('pl-burst');
+  }
+
+  function finish(){
+    if (finished) return;
+    finished = true;
+    try { sessionStorage.setItem('fa-intro', '1'); } catch (e) {}
+    bar.style.transform = 'scaleX(1)'; yearEl.textContent = nowYear;
+    var logo = document.querySelector('header .logo');
+    var r = logo && logo.getBoundingClientRect();
+    if (r && r.bottom > 0) {
+      pl.style.setProperty('--cx', (r.left + r.width / 2) + 'px');
+      pl.style.setProperty('--cy', (r.top + r.height / 2) + 'px');
+      if (!reduce && !threeOn) {
+        /* still crest flies into the menu logo (no 3D) */
+        var c = crest.getBoundingClientRect();
+        var dx = r.left + r.width / 2 - (c.left + c.width / 2), dy = r.top + r.height / 2 - (c.top + c.height / 2);
+        stage.animate([{ transform: 'none' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + (r.height / c.height) + ')' }], { duration: 700, easing: 'cubic-bezier(.65,0,.2,1)', fill: 'forwards' });
+      }
+      if (!reduce) logo.animate([{ opacity: 0 }, { opacity: 0, offset: .99 }, { opacity: 1 }], { duration: 760 });
+    }
+    pl.classList.add('pl-out');
+    setTimeout(function(){
+      document.body.classList.remove('is-loading');
+      root.classList.add('ready');
+      document.dispatchEvent(new Event('preloader:done'));
+    }, reduce ? 0 : 520);
+    setTimeout(function(){ pl.remove(); }, reduce ? 350 : 1100);
+  }
+  pl.addEventListener('click', function(){ if (performance.now() - t0 > 500) finish(); });
+  addEventListener('keydown', function(e){ if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') finish(); });
+
+  if (reduce || !window.__can3D()) {
+    /* Still version: crest fades in, motto rises, then a quick exit */
+    pl.classList.add('pl3d-still');
+    if (reduce) { Promise.race([domReady, wait(800)]).then(function(){ setTimeout(finish, 250); }); return; }
+    wait(900).then(burst);
+    Promise.all([wait(MIN), new Promise(function(r){ (function chk(){ isReady() ? r() : setTimeout(chk, 60); })(); })]).then(finish);
+    return;
+  }
+
+  /* 3D version. If the 3D library is not running within 1.8 s (slow connection), fall back to the still crest. */
+  var gaveUp = false;
+  var giveUp = setTimeout(function(){
+    if (threeOn) return;
+    gaveUp = true; pl.classList.add('pl3d-still'); burst();
+    Promise.all([wait(Math.max(900, MIN - (performance.now() - t0))), new Promise(function(r){ (function chk(){ isReady() ? r() : setTimeout(chk, 60); })(); })]).then(finish);
+  }, 1800);
+
+  window.__load3D().then(function(){
+    if (gaveUp || finished) return;
+    clearTimeout(giveUp);
+    threeOn = true;
+    pl.classList.add('pl3d-on');
+    return window.Agnel3D.intro({
+      canvas: canvas,
+      anchor: function(){ return crest.getBoundingClientRect(); },
+      minTime: Math.max(1900, MIN - (performance.now() - t0)),
+      isReady: isReady,
+      stopped: function(){ return finished && !pl.classList.contains('pl3d-flying'); },
+      onSettled: burst,
+      onExit: function(){ pl.classList.add('pl3d-flying'); finish(); },
+      target: function(){ var l = document.querySelector('header .logo'); return l && l.getBoundingClientRect(); }
+    });
+  }).catch(function(){
+    if (finished || gaveUp) return;
+    clearTimeout(giveUp); gaveUp = true; threeOn = false;
+    pl.classList.remove('pl3d-on'); pl.classList.add('pl3d-still'); burst();
+    Promise.all([wait(Math.max(600, MIN - (performance.now() - t0))), new Promise(function(r){ (function chk(){ isReady() ? r() : setTimeout(chk, 60); })(); })]).then(finish);
+  });
+})();
+</script>
